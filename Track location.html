@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Device Tracker</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; }
+        #map { height: 100%; width: 100%; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // Initialize the map centered somewhere
+        const map = L.map("map").setView([20, 77], 5); // Center on India
+
+        // OpenStreetMap tiles
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Array to store markers so we can clear them before refresh
+        let markers = [];
+
+        // Function to load locations from backend
+        async function loadLocations() {
+            try {
+                const res = await fetch("https://location-server.onrender.com/locations"); // Replace with your Render URL
+                const locations = await res.json();
+
+                // Remove old markers
+                markers.forEach(m => map.removeLayer(m));
+                markers = [];
+
+                // Add new markers
+                locations.forEach(loc => {
+                    const marker = L.marker([loc.latitude, loc.longitude])
+                        .addTo(map)
+                        .bindPopup(`<b>${loc.device}</b><br>Latitude: ${loc.latitude}<br>Longitude: ${loc.longitude}<br>${new Date(loc.timestamp).toLocaleString()}`);
+                    markers.push(marker);
+                });
+            } catch (err) {
+                console.error("Error loading locations:", err);
+            }
+        }
+
+        // Load locations initially
+        loadLocations();
+
+        // Auto-refresh every 10 seconds
+        setInterval(loadLocations, 10000);
+    </script>
+</body>
+</html>
